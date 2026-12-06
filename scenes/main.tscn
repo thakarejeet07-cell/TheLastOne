@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://dqy3hb62lj7mp"]
+
+[ext_resource type="PackedScene" uid="uid://wyisofeeliua" path="res://scenes/player.tscn" id="1_0wfyh"]
+[ext_resource type="Texture2D" uid="uid://bnakbqds1bh66" path="res://art/ground.png" id="2_sugp2"]
+[ext_resource type="Script" uid="uid://3fk0xpkeeno0" path="res://scripts/city_map.gd" id="3_sugp2"]
+
+[node name="Main" type="Node2D" unique_id=1178715469]
+y_sort_enabled = true
+
+[node name="Player" parent="." unique_id=802077451 instance=ExtResource("1_0wfyh")]
+position = Vector2(640, 400)
+
+[node name="Ground" type="Sprite2D" parent="." unique_id=318954370]
+z_index = -10
+texture = ExtResource("2_sugp2")
+centered = false
+
+[node name="CityMap" type="Node2D" parent="." unique_id=1719336219]
+y_sort_enabled = true
+script = ExtResource("3_sugp2")
+
+[node name="Darkness" type="CanvasModulate" parent="." unique_id=592658085]
+color = Color(0.52156866, 0.5294118, 0.6784314, 1)

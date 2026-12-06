@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://wyisofeeliua"]
+
+[ext_resource type="Script" uid="uid://ca8gxhnbyll0u" path="res://scripts/player.gd" id="1_dqkch"]
+[ext_resource type="Texture2D" uid="uid://dca41sa067yay" path="res://art/shadow.png" id="1_g2els"]
+[ext_resource type="Texture2D" uid="uid://bds0tgricblr4" path="res://art/light.png" id="2_qhqgy"]
+[ext_resource type="Texture2D" uid="uid://dh7orsvpjqqjm" path="res://art/jeet.png" id="3_qlg0r"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_u8vuu"]
+size = Vector2(12, 8)
+
+[node name="Player" type="CharacterBody2D" unique_id=802077451]
+motion_mode = 1
+script = ExtResource("1_dqkch")
+
+[node name="Shadow" type="Sprite2D" parent="." unique_id=1909991903]
+position = Vector2(0, -1)
+texture = ExtResource("1_g2els")
+offset = Vector2(0, -15)
+hframes = 10
+vframes = 3
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1187398974]
+texture = ExtResource("3_qlg0r")
+offset = Vector2(0, -15)
+hframes = 10
+vframes = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=676660344]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_u8vuu")
+
+[node name="Glow" type="PointLight2D" parent="." unique_id=1683689185]
+color = Color(0.72156864, 0.8, 1, 1)
+energy = 0.6
+texture = ExtResource("2_qhqgy")
+offset = Vector2(0, -14)
+texture_scale = 0.8
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1922599512]
+position = Vector2(-3, -22)
+offset = Vector2(0, -14)
+limit_left = 0
+limit_top = 0
+limit_right = 1280
+limit_bottom = 768
