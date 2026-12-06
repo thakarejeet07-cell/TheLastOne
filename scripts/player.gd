@@ -26,6 +26,10 @@ var _time := 0.0 # timer for animation
 func _ready() -> void: # runs once at start
 	add_to_group("player") # name tag so zombies can find him
 
+func take_damage(amount: int) -> void: # zombies call this when they hit him
+	print("Jeet took ", amount, " damage") # real health bar comes Day 4
+	sprite.modulate = Color(1.0, 0.3, 0.3) # flash red...
+	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.25) # ...then back to normal
 
 func _physics_process(delta: float) -> void: # runs 60 times a second
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down") # keys pressed

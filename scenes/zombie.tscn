@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://d4i3whyj0dltt"]
+
+[ext_resource type="Texture2D" uid="uid://dca41sa067yay" path="res://art/shadow.png" id="1_httt1"]
+[ext_resource type="Script" uid="uid://33mcppp7rwqc" path="res://scripts/zombie.gd" id="1_xepks"]
+[ext_resource type="Texture2D" uid="uid://qox1oqpjrkyl" path="res://art/zombie.png" id="2_xepks"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jiwab"]
+size = Vector2(12, 8)
+
+[node name="Zombie" type="CharacterBody2D" unique_id=1462065879]
+collision_layer = 4
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("1_xepks")
+
+[node name="Shadow" type="Sprite2D" parent="." unique_id=309121384]
+position = Vector2(0, -1)
+texture = ExtResource("1_httt1")
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1834262993]
+texture = ExtResource("2_xepks")
+offset = Vector2(0, -15)
+hframes = 8
+vframes = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=932894219]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_jiwab")
