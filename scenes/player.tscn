@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://dca41sa067yay" path="res://art/shadow.png" id="1_g2els"]
 [ext_resource type="Texture2D" uid="uid://bds0tgricblr4" path="res://art/light.png" id="2_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://dh7orsvpjqqjm" path="res://art/jeet.png" id="3_qlg0r"]
+[ext_resource type="Script" uid="uid://dq5v0phflaj0j" path="res://scripts/weapon.gd" id="5_tuyoq"]
+[ext_resource type="Texture2D" uid="uid://crfav1uokpm7x" path="res://art/gun.png" id="6_fjrip"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u8vuu"]
 size = Vector2(12, 8)
@@ -43,3 +45,11 @@ limit_left = 0
 limit_top = 0
 limit_right = 1280
 limit_bottom = 768
+
+[node name="Gun" type="Node2D" parent="." unique_id=603521451]
+position = Vector2(0, -14)
+script = ExtResource("5_tuyoq")
+
+[node name="GunSprite" type="Sprite2D" parent="Gun" unique_id=1682685852]
+position = Vector2(7, 0)
+texture = ExtResource("6_fjrip")
