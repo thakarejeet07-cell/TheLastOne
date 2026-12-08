@@ -3,7 +3,9 @@
 [ext_resource type="PackedScene" uid="uid://wyisofeeliua" path="res://scenes/player.tscn" id="1_0wfyh"]
 [ext_resource type="Texture2D" uid="uid://bnakbqds1bh66" path="res://art/ground.png" id="2_sugp2"]
 [ext_resource type="Script" uid="uid://3fk0xpkeeno0" path="res://scripts/city_map.gd" id="3_sugp2"]
-[ext_resource type="PackedScene" uid="uid://d4i3whyj0dltt" path="res://scenes/zombie.tscn" id="4_jyhfs"]
+[ext_resource type="Script" uid="uid://cn22qtney46v1" path="res://scripts/loot_spawner.gd" id="4_tefeu"]
+[ext_resource type="Script" uid="uid://bljhx3xnedd35" path="res://scripts/wave_manager.gd" id="5_o6xl0"]
+[ext_resource type="Script" uid="uid://dustcp4dn7a53" path="res://scripts/hud.gd" id="6_tipki"]
 
 [node name="Main" type="Node2D" unique_id=1178715469]
 y_sort_enabled = true
@@ -28,11 +30,12 @@ color = Color(0.52156866, 0.5294118, 0.6784314, 1)
 [node name="Enemies" type="Node2D" parent="." unique_id=426408276]
 y_sort_enabled = true
 
-[node name="Zombie" parent="Enemies" unique_id=1462065879 instance=ExtResource("4_jyhfs")]
-position = Vector2(900, 360)
+[node name="Loot" type="Node2D" parent="." unique_id=857715527]
+y_sort_enabled = true
+script = ExtResource("4_tefeu")
 
-[node name="Zombie2" parent="Enemies" unique_id=1546306593 instance=ExtResource("4_jyhfs")]
-position = Vector2(330, 420)
+[node name="WaveManager" type="Node" parent="." unique_id=329882776]
+script = ExtResource("5_o6xl0")
 
-[node name="Zombie3" parent="Enemies" unique_id=1710458084 instance=ExtResource("4_jyhfs")]
-position = Vector2(640, 640)
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1935034817]
+script = ExtResource("6_tipki")

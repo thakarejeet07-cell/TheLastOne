@@ -1,0 +1,182 @@
+extends CanvasLayer # a layer that stays on the screen, above the game
+## The on-screen display: health, ammo, wave, messages, game over and victory.
+## Everything is built in code, so you only add one node and attach this script.
+
+const OUTLINE := Color(0.05, 0.04, 0.08)
+
+var _player: Node
+var _gun: Node
+var _waves: Node
+var _hp_fill: ColorRect
+var _hp_label: Label
+var _ammo_label: Label
+var _reload_bar: ColorRect
+var _wave_label: Label
+var _count_label: Label
+var _notice: Label
+var _banner: Label
+var _end_panel: ColorRect
+var _end_title: Label
+var _end_text: Label
+var _notice_tween: Tween
+var _banner_tween: Tween
+
+
+func _ready() -> void:
+	layer = 10
+	_build()
+	_connect_everything.call_deferred() # wait until Jeet and the waves exist
+
+
+func _process(_delta: float) -> void:
+	if _gun and _gun.reloading: # show the reload bar filling up
+		_reload_bar.size.x = 70.0 * _gun.reload_progress()
+	elif _reload_bar:
+		_reload_bar.size.x = 0.0
+
+
+func _connect_everything() -> void:
+	_player = get_tree().get_first_node_in_group("player")
+	_waves = get_tree().get_first_node_in_group("waves")
+	_gun = _player.get_node("Gun")
+
+	_player.health.health_changed.connect(_on_health_changed) # listen for health changes
+	_player.notice.connect(_show_notice)
+	_player.died.connect(_on_player_died)
+	_gun.ammo_changed.connect(_on_ammo_changed)
+	_waves.wave_started.connect(_on_wave_started)
+	_waves.wave_cleared.connect(_on_wave_cleared)
+	_waves.enemies_changed.connect(_on_enemies_changed)
+	_waves.all_waves_cleared.connect(_on_victory)
+
+	_on_health_changed(_player.health.health, _player.health.max_health) # show the starting numbers
+	_on_ammo_changed(_gun.ammo_in_magazine, _gun.reserve)
+
+
+# ---------- building the screen ----------
+
+func _build() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE # clicks pass through to the game
+	add_child(root)
+
+	# health bar (top left)
+	var hp_back := ColorRect.new()
+	hp_back.color = Color(0.05, 0.04, 0.08, 0.85)
+	hp_back.position = Vector2(6, 6)
+	hp_back.size = Vector2(78, 9)
+	root.add_child(hp_back)
+	_hp_fill = ColorRect.new()
+	_hp_fill.color = Color("c8323c")
+	_hp_fill.position = Vector2(8, 8)
+	_hp_fill.size = Vector2(74, 5)
+	root.add_child(_hp_fill)
+	_hp_label = _make_label(root, "", 8, Vector2(88, 4), Vector2(80, 12), HORIZONTAL_ALIGNMENT_LEFT)
+
+	# wave info (top centre)
+	_wave_label = _make_label(root, "", 10, Vector2(140, 3), Vector2(200, 14), HORIZONTAL_ALIGNMENT_CENTER)
+	_count_label = _make_label(root, "", 8, Vector2(140, 15), Vector2(200, 12), HORIZONTAL_ALIGNMENT_CENTER)
+
+	# ammo (bottom right)
+	_ammo_label = _make_label(root, "", 14, Vector2(360, 244), Vector2(114, 18), HORIZONTAL_ALIGNMENT_RIGHT)
+	_reload_bar = ColorRect.new()
+	_reload_bar.color = Color("f2b45a")
+	_reload_bar.position = Vector2(404, 264)
+	_reload_bar.size = Vector2(0, 2)
+	root.add_child(_reload_bar)
+
+	# pickup message (bottom centre) and wave banner (centre)
+	_notice = _make_label(root, "", 10, Vector2(90, 210), Vector2(300, 14), HORIZONTAL_ALIGNMENT_CENTER)
+	_notice.modulate.a = 0.0
+	_banner = _make_label(root, "", 22, Vector2(40, 60), Vector2(400, 30), HORIZONTAL_ALIGNMENT_CENTER)
+	_banner.modulate.a = 0.0
+
+	# game over / victory screen
+	_end_panel = ColorRect.new()
+	_end_panel.color = Color(0.03, 0.02, 0.05, 0.8)
+	_end_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_end_panel.visible = false
+	root.add_child(_end_panel)
+	_end_title = _make_label(_end_panel, "", 28, Vector2(40, 80), Vector2(400, 36), HORIZONTAL_ALIGNMENT_CENTER)
+	_end_text = _make_label(_end_panel, "", 10, Vector2(40, 120), Vector2(400, 14), HORIZONTAL_ALIGNMENT_CENTER)
+	var button := Button.new()
+	button.text = "TRY AGAIN"
+	button.position = Vector2(190, 150)
+	button.size = Vector2(100, 22)
+	button.pressed.connect(func(): get_tree().reload_current_scene()) # restart the game
+	_end_panel.add_child(button)
+
+
+func _make_label(parent: Node, text: String, size: int, pos: Vector2, box: Vector2, align: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.position = pos
+	label.size = box
+	label.horizontal_alignment = align as HorizontalAlignment
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_outline_color", OUTLINE)
+	label.add_theme_constant_override("outline_size", 3)
+	parent.add_child(label)
+	return label
+
+
+# ---------- reacting to the game ----------
+
+func _on_health_changed(current: int, maximum: int) -> void:
+	_hp_fill.size.x = 74.0 * float(current) / float(maximum)
+	_hp_label.text = "%d" % current
+
+
+func _on_ammo_changed(in_magazine: int, in_reserve: int) -> void:
+	_ammo_label.text = "%d / %d" % [in_magazine, in_reserve]
+
+
+func _on_wave_started(number: int, total: int) -> void:
+	_wave_label.text = "WAVE %d / %d" % [number, total]
+	_show_banner("WAVE %d" % number)
+
+
+func _on_wave_cleared(number: int, _total: int) -> void:
+	_show_banner("WAVE %d CLEARED" % number)
+
+
+func _on_enemies_changed(remaining: int) -> void:
+	_count_label.text = "ZOMBIES: %d" % remaining
+
+
+func _on_player_died() -> void:
+	await get_tree().create_timer(1.2).timeout # let him fall first
+	_show_end("YOU DIED", "The infection wins. For now.", "TRY AGAIN")
+
+
+func _on_victory() -> void:
+	await get_tree().create_timer(1.5).timeout
+	_show_end("YOU SURVIVED", "The city is quiet. But who sent that message?", "PLAY AGAIN")
+
+
+func _show_end(title: String, text: String, button_text: String) -> void:
+	_end_title.text = title
+	_end_text.text = text
+	(_end_panel.get_child(2) as Button).text = button_text
+	_end_panel.show()
+
+
+func _show_notice(text: String) -> void:
+	_notice.text = text
+	_notice.modulate.a = 1.0
+	if _notice_tween:
+		_notice_tween.kill()
+	_notice_tween = create_tween()
+	_notice_tween.tween_interval(1.0)
+	_notice_tween.tween_property(_notice, "modulate:a", 0.0, 0.6)
+
+
+func _show_banner(text: String) -> void:
+	_banner.text = text
+	_banner.modulate.a = 1.0
+	if _banner_tween:
+		_banner_tween.kill()
+	_banner_tween = create_tween()
+	_banner_tween.tween_interval(1.4)
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.8)

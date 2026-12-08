@@ -2,7 +2,8 @@ extends CharacterBody2D # a body that moves and bumps into walls
 
 enum State { IDLE, CHASE, ATTACK, DEAD } # the moods of a zombie (NEW: DEAD)
 
-@export var max_health := 100 # NEW: shots needed = health / gun damage
+@export_enum("normal", "runner", "brute") var kind := "normal" # NEW: which zombie type
+@export var max_health := 100 # shots needed = health / gun damage
 @export var speed := 38.0 # walking speed (Jeet walks at 70)
 @export var detect_range := 110.0 # notices Jeet inside this distance
 @export var lose_range := 180.0 # gives up beyond this distance
@@ -18,6 +19,11 @@ const ANIMATIONS := {
 	"walk": {"start": 2, "frames": 4, "fps": 6.0},
 	"attack": {"start": 6, "frames": 2, "fps": 3.0},
 }
+const TEXTURES := { # NEW: one picture sheet per type
+	"normal": preload("res://art/zombie.png"),
+	"runner": preload("res://art/runner.png"),
+	"brute": preload("res://art/brute.png"),
+}
 const FLASH_SHADER := preload("res://shaders/flash.gdshader") # NEW: white hit flash
 
 @onready var sprite: Sprite2D = $Sprite
@@ -32,9 +38,12 @@ var _knockback := Vector2.ZERO # NEW: push from being shot
 var _material: ShaderMaterial # NEW
 var _blood: CPUParticles2D # NEW
 var _last_hit := Vector2.RIGHT # NEW: direction of the last shot
+var _drop_chance := 0.25 # NEW: chance to drop loot when it dies
+var _knock_resist := 1.0 # NEW: 1 = full push when shot, smaller = harder to push
 
 
-func _ready() -> void: # NEW: runs once when the zombie appears
+func _ready() -> void: # runs once when the zombie appears
+	_apply_kind() # NEW: set stats and picture for this type
 	health = HealthComponent.new() # make the health piece...
 	health.max_health = max_health
 	add_child(health) # ...and attach it to this zombie
@@ -56,6 +65,11 @@ func _physics_process(delta: float) -> void: # runs 60 times a second
 		target = get_tree().get_first_node_in_group("player")
 		if target == null:
 			return
+	if target.get("dead") == true: # NEW: Jeet is dead, so stop and stand
+		state = State.IDLE
+		velocity = Vector2.ZERO
+		_update_animation(delta)
+		return
 
 	var distance := global_position.distance_to(target.global_position)
 
@@ -83,7 +97,7 @@ func _physics_process(delta: float) -> void: # runs 60 times a second
 					if _can_see_target() and target.has_method("take_damage"):
 						target.take_damage(damage) # hit!
 
-	velocity += _knockback # NEW: add the push from being shot
+	velocity += _knockback # add the push from being shot
 	_knockback = _knockback.move_toward(Vector2.ZERO, 300.0 * delta) # NEW: push fades out
 	move_and_slide() # move, and slide along walls
 	_update_animation(delta)
@@ -94,7 +108,7 @@ func take_damage(amount: int, hit_direction := Vector2.ZERO) -> void:
 	if state == State.DEAD:
 		return
 	_last_hit = hit_direction
-	_knockback = hit_direction * 70.0 # shove it backwards
+	_knockback = hit_direction * 70.0 * _knock_resist # shove it backwards
 	_cooldown = maxf(_cooldown, 0.4) # being shot delays its next attack
 	if state == State.IDLE:
 		state = State.CHASE # a shot wakes it up, even from behind
@@ -118,6 +132,51 @@ func _on_died() -> void:
 	tween.tween_interval(2.0) # lie there for 2 seconds
 	tween.tween_property(self, "modulate:a", 0.0, 1.0) # fade away
 	tween.tween_callback(queue_free) # remove the zombie from the game
+	if randf() < _drop_chance: # NEW: sometimes it drops loot
+		_drop_loot.call_deferred()
+
+
+# NEW: sets health, speed and picture depending on the type
+func _apply_kind() -> void:
+	sprite.texture = TEXTURES[kind]
+	match kind:
+		"runner": # fast and weak
+			max_health = 40
+			speed = 80.0
+			damage = 8
+			detect_range = 170.0
+			attack_cooldown = 0.8
+			_drop_chance = 0.15
+		"brute": # slow, tough, hits hard
+			max_health = 300
+			speed = 26.0
+			damage = 25
+			detect_range = 140.0
+			attack_range = 20.0
+			attack_cooldown = 1.6
+			_drop_chance = 0.6
+			_knock_resist = 0.25
+			sprite.offset = Vector2(0, -19) # its picture is taller
+			$Shadow.scale = Vector2(1.4, 1.4)
+			var bigger := RectangleShape2D.new() # a bigger solid box
+			bigger.size = Vector2(16, 10)
+			$CollisionShape2D.shape = bigger
+			$CollisionShape2D.position = Vector2(0, -5)
+
+
+# NEW: leaves a pickup where the zombie died
+func _drop_loot() -> void:
+	var pickup := Pickup.new()
+	var roll := randf()
+	if roll < 0.55:
+		pickup.kind = "ammo"
+	elif roll < 0.8:
+		pickup.kind = "medkit"
+	else:
+		pickup.kind = "food"
+	pickup.lifetime = 20.0 # disappears after 20 seconds
+	get_parent().add_child(pickup)
+	pickup.global_position = global_position
 
 
 # NEW: builds the blood puff once, then we reuse it for every hit

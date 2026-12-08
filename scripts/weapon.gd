@@ -1,18 +1,28 @@
 extends Node2D # a gun: it has a position and can rotate
-## A hitscan gun: the shot hits instantly along a line.
+## A hitscan gun with ammo and reloading.
 
 signal fired(direction: Vector2) # announcement: "I just shot"
+signal ammo_changed(in_magazine: int, in_reserve: int) # the HUD listens to this
+signal out_of_ammo # announcement: "I tried to shoot but have nothing"
 
-@export var damage := 34 # damage per shot (zombie has 100 health, so 3 shots)
+@export var damage := 34 # damage per shot (a zombie has 100 health, so 3 shots)
 @export var fire_delay := 0.28 # seconds between shots
 @export var max_range := 240.0 # how far the shot reaches
+@export var magazine_size := 12 # bullets in one magazine
+@export var max_reserve := 96 # most spare bullets Jeet can carry
+@export var reload_time := 1.1 # seconds to reload
 
 const LIGHT := preload("res://art/light.png") # soft light for the muzzle flash
 
 @onready var gun_sprite: Sprite2D = $GunSprite # the gun picture
 
+var ammo_in_magazine := 12 # bullets loaded right now
+var reserve := 36 # spare bullets
+var reloading := false # true while reloading
+
 var _aim := Vector2.RIGHT # direction the gun points
 var _cooldown := 0.0 # countdown until the next shot is allowed
+var _reload_left := 0.0 # countdown until the reload ends
 var _tracer: Line2D # the thin yellow line you see for a moment
 var _tracer_tween: Tween
 var _flash: PointLight2D # the little light at the gun's mouth
@@ -39,6 +49,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0) # count down to zero
+	if reloading:
+		_reload_left -= delta
+		if _reload_left <= 0.0:
+			_finish_reload()
 
 
 # The player calls this every frame: point the gun at the mouse.
@@ -50,9 +64,18 @@ func aim(direction: Vector2) -> void:
 
 
 func try_fire() -> void:
-	if _cooldown > 0.0:
+	if _cooldown > 0.0 or reloading:
 		return # not ready yet
+	if ammo_in_magazine <= 0:
+		if reserve > 0:
+			reload() # empty magazine: reload by itself
+		else:
+			_cooldown = 0.6
+			out_of_ammo.emit() # nothing left at all
+		return
 	_cooldown = fire_delay
+	ammo_in_magazine -= 1
+	ammo_changed.emit(ammo_in_magazine, reserve)
 
 	# The line runs at feet height, where walls and zombies have their solid boxes.
 	var origin := global_position + Vector2(0, 10)
@@ -70,6 +93,42 @@ func try_fire() -> void:
 	_show_tracer(global_position + _aim * 12.0, hit_point + Vector2(0, -10))
 	_show_flash()
 	fired.emit(_aim) # announce the shot
+	if ammo_in_magazine == 0 and reserve > 0:
+		reload() # that was the last bullet: reload by itself
+
+
+func reload() -> void:
+	if reloading or ammo_in_magazine >= magazine_size or reserve <= 0:
+		return # already reloading, magazine full, or nothing to load
+	reloading = true
+	_reload_left = reload_time
+	gun_sprite.modulate = Color(0.6, 0.6, 0.6) # dim the gun while reloading
+
+
+func _finish_reload() -> void:
+	var needed := magazine_size - ammo_in_magazine # empty slots
+	var taken := mini(needed, reserve) # take what we have
+	ammo_in_magazine += taken
+	reserve -= taken
+	reloading = false
+	gun_sprite.modulate = Color.WHITE
+	ammo_changed.emit(ammo_in_magazine, reserve)
+
+
+# 0.0 = just started, 1.0 = done. The HUD uses this for the reload bar.
+func reload_progress() -> float:
+	if not reloading:
+		return 1.0
+	return 1.0 - _reload_left / reload_time
+
+
+func add_ammo(amount: int) -> void: # a pickup calls this
+	reserve = mini(reserve + amount, max_reserve)
+	ammo_changed.emit(ammo_in_magazine, reserve)
+
+
+func upgrade(extra_damage: int) -> void: # a weapon upgrade pickup calls this
+	damage += extra_damage
 
 
 func _show_tracer(from: Vector2, to: Vector2) -> void:
