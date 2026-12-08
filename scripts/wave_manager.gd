@@ -48,6 +48,7 @@ func _run() -> void:
 		if _player.dead:
 			return
 		var number := index + 1
+		Sfx.play("wave")
 		wave_started.emit(number, WAVES.size())
 		await _spawn_wave(WAVES[index])
 		while _alive > 0: # wait until every zombie is dead
@@ -56,6 +57,7 @@ func _run() -> void:
 			await get_tree().create_timer(0.25).timeout
 		wave_cleared.emit(number, WAVES.size())
 		if number == WAVES.size():
+			Sfx.play("victory")
 			all_waves_cleared.emit() # that was the last one: victory
 			return
 		_drop_reward() # survival reward
@@ -76,8 +78,8 @@ func _spawn_wave(wave: Dictionary) -> void:
 			await get_tree().create_timer(0.5).timeout
 		if _player.dead:
 			return
-		_spawn(kind)
-		_waiting_to_spawn -= 1
+		_waiting_to_spawn -= 1 # first: this zombie is no longer "waiting"...
+		_spawn(kind) # ...then it appears (so it is never counted twice)
 		await get_tree().create_timer(SPAWN_GAP).timeout
 
 

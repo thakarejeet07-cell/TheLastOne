@@ -78,6 +78,7 @@ func _physics_process(delta: float) -> void: # runs 60 times a second
 			velocity = Vector2.ZERO # stand still
 			if distance < detect_range and _can_see_target():
 				state = State.CHASE
+				_growl()
 		State.CHASE:
 			if distance > lose_range:
 				state = State.IDLE # lost him
@@ -108,6 +109,7 @@ func take_damage(amount: int, hit_direction := Vector2.ZERO) -> void:
 	if state == State.DEAD:
 		return
 	_last_hit = hit_direction
+	Sfx.play_at("hit", global_position, -4.0, 1.0, 0.1)
 	_knockback = hit_direction * 70.0 * _knock_resist # shove it backwards
 	_cooldown = maxf(_cooldown, 0.4) # being shot delays its next attack
 	if state == State.IDLE:
@@ -123,6 +125,7 @@ func take_damage(amount: int, hit_direction := Vector2.ZERO) -> void:
 # NEW: runs when health reaches 0
 func _on_died() -> void:
 	state = State.DEAD
+	Sfx.play_at("roar" if kind == "brute" else "zdie", global_position, 0.0, 1.0, 0.1)
 	velocity = Vector2.ZERO
 	$CollisionShape2D.set_deferred("disabled", true) # bullets and Jeet pass through the body
 	sprite.frame_coords = Vector2i(0, ROW_DOWN)
@@ -137,6 +140,13 @@ func _on_died() -> void:
 
 
 # NEW: sets health, speed and picture depending on the type
+func _growl() -> void:
+	if kind == "brute":
+		Sfx.play_at("roar", global_position, -2.0)
+	else:
+		Sfx.play_at("growl" + str(randi_range(1, 3)), global_position, -3.0, 1.0, 0.1)
+
+
 func _apply_kind() -> void:
 	sprite.texture = TEXTURES[kind]
 	match kind:

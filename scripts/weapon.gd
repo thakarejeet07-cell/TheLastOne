@@ -71,6 +71,7 @@ func try_fire() -> void:
 			reload() # empty magazine: reload by itself
 		else:
 			_cooldown = 0.6
+			Sfx.play("empty") # dry click
 			out_of_ammo.emit() # nothing left at all
 		return
 	_cooldown = fire_delay
@@ -92,6 +93,7 @@ func try_fire() -> void:
 
 	_show_tracer(global_position + _aim * 12.0, hit_point + Vector2(0, -10))
 	_show_flash()
+	Sfx.play("shot", 0.0, 1.0, 0.05) # bang, with a tiny random pitch change
 	fired.emit(_aim) # announce the shot
 	if ammo_in_magazine == 0 and reserve > 0:
 		reload() # that was the last bullet: reload by itself
@@ -101,6 +103,7 @@ func reload() -> void:
 	if reloading or ammo_in_magazine >= magazine_size or reserve <= 0:
 		return # already reloading, magazine full, or nothing to load
 	reloading = true
+	Sfx.play("reload")
 	_reload_left = reload_time
 	gun_sprite.modulate = Color(0.6, 0.6, 0.6) # dim the gun while reloading
 

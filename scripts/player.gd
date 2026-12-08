@@ -35,7 +35,12 @@ var _aim := Vector2.DOWN # direction from Jeet to the mouse
 var _invulnerable := 0.0 # NEW: short protection after being hit
 
 
+var _tag: Label # the floating name
+
+
 func _ready() -> void: # runs once at start
+	Sfx.init() # start the sound system
+	_make_nametag() # the floating "JEET" above his head
 	add_to_group("player") # name tag so zombies can find him
 	health = HealthComponent.new() # NEW: same piece the zombies use
 	health.max_health = max_health
@@ -49,6 +54,7 @@ func _ready() -> void: # runs once at start
 func take_damage(amount: int) -> void: # zombies call this when they hit Jeet
 	if dead or _invulnerable > 0.0:
 		return
+	Sfx.play("hurt", 0.0, 1.0, 0.05)
 	_invulnerable = 0.25 # can't be hit again for a moment
 	sprite.modulate = Color(1.0, 0.3, 0.3) # turn him red
 	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.25) # fade back to normal
@@ -109,6 +115,9 @@ func _physics_process(delta: float) -> void: # runs 60 times a second
 
 func _on_died() -> void: # NEW: runs when health reaches 0
 	dead = true
+	if _tag:
+		_tag.hide()
+	Sfx.play("death")
 	gun.hide()
 	var tween := create_tween()
 	tween.tween_property(sprite, "rotation", PI / 2.0, 0.3) # fall over
@@ -141,3 +150,19 @@ func _update_animation(input: Vector2, delta: float) -> void:
 	_time += delta # delta = time since last tick
 	var index := int(_time * data["fps"]) % int(data["frames"]) # which pose now
 	sprite.frame_coords = Vector2i(data["start"] + index, _row) # show that pose
+
+
+# A small floating name above Jeet. It is a child of Jeet, so it follows him.
+func _make_nametag() -> void:
+	_tag = Label.new()
+	_tag.theme = UiTheme.get_theme() # pixel font
+	_tag.text = "JEET"
+	_tag.add_theme_font_size_override("font_size", 8)
+	_tag.add_theme_color_override("font_color", UiTheme.AMBER)
+	_tag.add_theme_color_override("font_outline_color", UiTheme.OUTLINE)
+	_tag.add_theme_constant_override("outline_size", 3)
+	_tag.size = Vector2(40, 10)
+	_tag.position = Vector2(-20, -46) # centred above his head
+	_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tag.z_index = 10 # always drawn on top
+	add_child(_tag)

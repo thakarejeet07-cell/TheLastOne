@@ -18,6 +18,8 @@ var _banner: Label
 var _end_panel: ColorRect
 var _end_title: Label
 var _end_text: Label
+var _danger: ColorRect
+var _low_health := false
 var _notice_tween: Tween
 var _banner_tween: Tween
 
@@ -29,6 +31,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _danger:
+		var pulse := 0.12 + 0.06 * sin(Time.get_ticks_msec() * 0.008)
+		_danger.color.a = pulse if _low_health else 0.0
 	if _gun and _gun.reloading: # show the reload bar filling up
 		_reload_bar.size.x = 70.0 * _gun.reload_progress()
 	elif _reload_bar:
@@ -59,7 +64,15 @@ func _build() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE # clicks pass through to the game
+	root.theme = UiTheme.get_theme() # pixel font for everything inside
 	add_child(root)
+
+	# red screen edge when health is low (pulses in _process)
+	_danger = ColorRect.new()
+	_danger.color = Color(0.8, 0.0, 0.05, 0.0)
+	_danger.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_danger)
 
 	# health bar (top left)
 	var hp_back := ColorRect.new()
@@ -100,12 +113,12 @@ func _build() -> void:
 	root.add_child(_end_panel)
 	_end_title = _make_label(_end_panel, "", 28, Vector2(40, 80), Vector2(400, 36), HORIZONTAL_ALIGNMENT_CENTER)
 	_end_text = _make_label(_end_panel, "", 10, Vector2(40, 120), Vector2(400, 14), HORIZONTAL_ALIGNMENT_CENTER)
-	var button := Button.new()
-	button.text = "TRY AGAIN"
-	button.position = Vector2(190, 150)
-	button.size = Vector2(100, 22)
+	var button := UiTheme.button(_end_panel, "TRY AGAIN", Vector2(170, 150), Vector2(140, 18))
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.pressed.connect(func(): get_tree().reload_current_scene()) # restart the game
-	_end_panel.add_child(button)
+	var menu_button := UiTheme.button(_end_panel, "MAIN MENU", Vector2(170, 172), Vector2(140, 18))
+	menu_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/menu.tscn"))
 
 
 func _make_label(parent: Node, text: String, size: int, pos: Vector2, box: Vector2, align: int) -> Label:
@@ -126,6 +139,7 @@ func _make_label(parent: Node, text: String, size: int, pos: Vector2, box: Vecto
 func _on_health_changed(current: int, maximum: int) -> void:
 	_hp_fill.size.x = 74.0 * float(current) / float(maximum)
 	_hp_label.text = "%d" % current
+	_low_health = current > 0 and current <= maximum * 0.3
 
 
 func _on_ammo_changed(in_magazine: int, in_reserve: int) -> void:

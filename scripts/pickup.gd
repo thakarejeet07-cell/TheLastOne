@@ -58,5 +58,6 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	for body in get_overlapping_bodies(): # who is standing on me?
 		if body.has_method("collect") and body.collect(kind, DATA[kind]["amount"]):
+			Sfx.play("pickup")
 			queue_free() # taken!
 			return
