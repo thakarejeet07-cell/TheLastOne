@@ -6,7 +6,7 @@ signal died # announcement: Jeet died
 @export var walk_speed := 70.0 # walking speed
 @export var run_speed := 125.0 # running speed
 @export var acceleration := 900.0 # how fast he speeds up and stops
-@export var max_health := 100 # NEW: Jeet's health
+@export var max_health := 100 # Jeet's health
 
 # which row of jeet.png to use
 const ROW_DOWN := 0 # front
@@ -26,13 +26,13 @@ const CROSSHAIR := preload("res://art/crosshair.png") # the aiming cursor
 @onready var gun = $Gun # grabs the Gun node
 @onready var camera: Camera2D = $Camera2D # for the shake
 
-var health: HealthComponent # NEW: the reusable health piece
-var dead := false # NEW: true after Jeet dies
+var health: HealthComponent # the reusable health piece
+var dead := false # true after Jeet dies
 var _row := ROW_DOWN # direction he faces now
 var _animation := "idle" # what he is doing now
 var _time := 0.0 # timer for animation
 var _aim := Vector2.DOWN # direction from Jeet to the mouse
-var _invulnerable := 0.0 # NEW: short protection after being hit
+var _invulnerable := 0.0 # short protection after being hit
 
 
 var _tag: Label # the floating name
@@ -42,13 +42,13 @@ func _ready() -> void: # runs once at start
 	Sfx.init() # start the sound system
 	_make_nametag() # the floating "JEET" above his head
 	add_to_group("player") # name tag so zombies can find him
-	health = HealthComponent.new() # NEW: same piece the zombies use
+	health = HealthComponent.new() # same piece the zombies use
 	health.max_health = max_health
 	add_child(health)
 	health.died.connect(_on_died)
 	Input.set_custom_mouse_cursor(CROSSHAIR, Input.CURSOR_ARROW, Vector2(16, 16)) # crosshair
 	gun.fired.connect(_on_gun_fired) # when the gun fires, run _on_gun_fired
-	gun.out_of_ammo.connect(func(): notice.emit("NO AMMO")) # NEW: tell the HUD
+	gun.out_of_ammo.connect(func(): notice.emit("NO AMMO")) # tell the HUD
 
 
 func take_damage(amount: int) -> void: # zombies call this when they hit Jeet
@@ -82,21 +82,21 @@ func collect(kind: String, amount: int) -> bool:
 	return true
 
 
-func _unhandled_input(event: InputEvent) -> void: # NEW: runs for key presses
+func _unhandled_input(event: InputEvent) -> void: # runs for key presses
 	if dead:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
 		gun.reload() # R = reload
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		gun.aim(_aim) # NEW: a quick click always counts, even between two frames
+		gun.aim(_aim) # a quick click always counts, even between two frames
 		gun.try_fire()
 
 
 func _physics_process(delta: float) -> void: # runs 60 times a second
-	if dead: # NEW: a dead Jeet does nothing
+	if dead: # a dead Jeet does nothing
 		velocity = Vector2.ZERO
 		return
-	_invulnerable = maxf(_invulnerable - delta, 0.0) # NEW
+	_invulnerable = maxf(_invulnerable - delta, 0.0)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down") # keys pressed
 	var speed := run_speed if Input.is_action_pressed("run") else walk_speed # Shift = run
@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void: # runs 60 times a second
 	_update_animation(input, delta)
 
 
-func _on_died() -> void: # NEW: runs when health reaches 0
+func _on_died() -> void: # runs when health reaches 0
 	dead = true
 	if _tag:
 		_tag.hide()

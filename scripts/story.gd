@@ -4,15 +4,15 @@ extends CanvasLayer
 
 const NOTES := [
 	{"pos": Vector2(1200, 80), "from": "LAB NOTE",
-	"text": "SUBJECT J.T. SHOWS NO SYMPTOMS. IMMUNE. DO NOT LET HIM LEAVE THE CITY."},
+	"text": "J.T. SHOWS NO SYMPTOMS. HE IS IMMUNE. DO NOT LET HIM LEAVE THE CITY."},
 	{"pos": Vector2(95, 690), "from": "TORN PAGE",
-	"text": "THE RADIO TOWER IS STILL ON. SOMEONE IS CALLING THE ZOMBIES TO ONE PLACE. THE PLACE IS HIM."},
+	"text": "THE RADIO TOWER IS STILL ON. IT PULLS THEM ALL TO ONE SPOT. WHERE HE IS."},
 ]
 const MESSAGES := {
-	"start": ["UNKNOWN", "STAY ALIVE. THEY SMELL YOU. THE STREETS WILL FILL UP."],
-	"wave_2": ["MAA", "BETA, WE LEFT THE CITY. DON'T COME LOOKING FOR US. BE SAFE."],
-	"wave_4": ["UNKNOWN", "YOU WERE NEVER BITTEN, WERE YOU? THAT IS WHY THEY KEEP COMING."],
-	"end": ["UNKNOWN", "WELL DONE JEET. NOW COME TO THE CRIB. I WILL TELL YOU WHAT YOU REALLY ARE."],
+	"start": ["UNKNOWN", "KEEP MOVING. DON'T LET THEM SURROUND YOU."],
+	"wave_2": ["MAA", "BETA, WE ARE OUT OF THE CITY. DON'T COME LOOKING. CALL WHEN YOU CAN."],
+	"wave_4": ["UNKNOWN", "YOU NEVER GOT BITTEN, DID YOU? THAT IS WHY THEY KEEP COMING."],
+	"end": ["UNKNOWN", "NICE WORK. COME TO THE CRIB. WE NEED TO TALK."],
 }
 
 var _player: Node2D
@@ -39,7 +39,7 @@ func _process(_delta: float) -> void:
 			_read[index] = true
 			_say(NOTES[index]["from"], NOTES[index]["text"])
 			if _read.size() == NOTES.size():
-				_say("JEET", "TWO NOTES. SO THAT'S WHY. I HAVE TO GET TO THE CRIB.")
+				_say("JEET", "TWO NOTES. NOW I KNOW WHY. I NEED TO GET TO THE CRIB.")
 
 
 func _connect() -> void:

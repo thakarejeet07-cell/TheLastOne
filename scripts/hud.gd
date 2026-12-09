@@ -18,8 +18,10 @@ var _banner: Label
 var _end_panel: ColorRect
 var _end_title: Label
 var _end_text: Label
+var _arrow: Polygon2D # points at the nearest zombie when few are left
 var _danger: ColorRect
 var _low_health := false
+var _remaining := 0
 var _notice_tween: Tween
 var _banner_tween: Tween
 
@@ -31,6 +33,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_update_arrow()
 	if _danger:
 		var pulse := 0.12 + 0.06 * sin(Time.get_ticks_msec() * 0.008)
 		_danger.color.a = pulse if _low_health else 0.0
@@ -38,6 +41,32 @@ func _process(_delta: float) -> void:
 		_reload_bar.size.x = 70.0 * _gun.reload_progress()
 	elif _reload_bar:
 		_reload_bar.size.x = 0.0
+
+
+# Puts the arrow on the screen edge, pointing at the closest zombie that is off screen.
+func _update_arrow() -> void:
+	_arrow.hide()
+	if _player == null or _player.dead or _remaining == 0 or _remaining > 3:
+		return
+	var enemies := get_tree().current_scene.get_node_or_null("Enemies")
+	if enemies == null:
+		return
+	var closest: Node2D = null
+	for zombie in enemies.get_children():
+		if zombie.has_method("hunt") and zombie.state != zombie.State.DEAD and (closest == null or zombie.global_position.distance_to(_player.global_position) < closest.global_position.distance_to(_player.global_position)):
+			closest = zombie
+	if closest == null:
+		return
+	var screen_pos: Vector2 = get_viewport().get_canvas_transform() * closest.global_position
+	var screen := Rect2(Vector2.ZERO, Vector2(480, 270))
+	if screen.grow(-10).has_point(screen_pos):
+		return # already visible, no arrow needed
+	var middle := screen.size / 2.0
+	var direction := (screen_pos - middle).normalized()
+	var scale_to_edge := minf((middle.x - 14.0) / maxf(absf(direction.x), 0.001), (middle.y - 14.0) / maxf(absf(direction.y), 0.001))
+	_arrow.position = middle + direction * scale_to_edge
+	_arrow.rotation = direction.angle()
+	_arrow.show()
 
 
 func _connect_everything() -> void:
@@ -73,6 +102,13 @@ func _build() -> void:
 	_danger.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_danger)
+
+	# arrow at the screen edge pointing to the nearest zombie (only when 3 or fewer are left)
+	_arrow = Polygon2D.new()
+	_arrow.polygon = PackedVector2Array([Vector2(7, 0), Vector2(-5, -6), Vector2(-5, 6)])
+	_arrow.color = Color(0.95, 0.25, 0.3)
+	_arrow.hide()
+	root.add_child(_arrow)
 
 	# health bar (top left)
 	var hp_back := ColorRect.new()
@@ -156,17 +192,18 @@ func _on_wave_cleared(number: int, _total: int) -> void:
 
 
 func _on_enemies_changed(remaining: int) -> void:
+	_remaining = remaining
 	_count_label.text = "ZOMBIES: %d" % remaining
 
 
 func _on_player_died() -> void:
 	await get_tree().create_timer(1.2).timeout # let him fall first
-	_show_end("YOU DIED", "The infection wins. For now.", "TRY AGAIN")
+	_show_end("YOU DIED", "They got you. Try again.", "TRY AGAIN")
 
 
 func _on_victory() -> void:
 	await get_tree().create_timer(1.5).timeout
-	_show_end("YOU SURVIVED", "The city is quiet. But who sent that message?", "PLAY AGAIN")
+	_show_end("YOU SURVIVED", "The streets are quiet. But who was texting me?", "PLAY AGAIN")
 
 
 func _show_end(title: String, text: String, button_text: String) -> void:
