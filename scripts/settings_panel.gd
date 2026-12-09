@@ -7,9 +7,7 @@ signal closed # announcement: "the player pressed BACK"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # must work while the game is paused
-	set_anchors_preset(Control.PRESET_CENTER)
-	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	grow_vertical = Control.GROW_DIRECTION_BOTH
+	visibility_changed.connect(_centre) # centre it every time it is shown
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
@@ -38,6 +36,13 @@ func _ready() -> void:
 	var back := UiTheme.button(box, "BACK", Vector2.ZERO, Vector2.ZERO)
 	back.custom_minimum_size = Vector2(0, 16)
 	back.pressed.connect(func(): closed.emit())
+	_centre.call_deferred()
+
+
+# Puts the window in the middle of the 480 x 270 screen. Done after the size is known.
+func _centre() -> void:
+	size = Vector2.ZERO # shrink to fit the contents
+	position = ((Vector2(480, 270) - get_combined_minimum_size()) / 2.0).round()
 
 
 func _add_text(parent: Node, text: String, font_size: int, color := UiTheme.TEXT) -> Label:

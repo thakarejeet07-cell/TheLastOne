@@ -1,48 +1,47 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cfpcjmj0ebhu6"]
 
-[ext_resource type="Texture2D" path="res://art/ground.png" id="1"]
-[ext_resource type="Script" path="res://scripts/city_map.gd" id="2"]
+[ext_resource type="Texture2D" uid="uid://bnakbqds1bh66" path="res://art/ground.png" id="1"]
+[ext_resource type="Script" uid="uid://d0ifrs5fo7kgm" path="res://scripts/city_map.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3"]
+[ext_resource type="Script" uid="uid://6ho1lv811kvw" path="res://scripts/wave_manager.gd" id="4"]
+[ext_resource type="Script" uid="uid://cn22qtney46v1" path="res://scripts/loot_spawner.gd" id="5"]
+[ext_resource type="Script" uid="uid://vyquam6k16un" path="res://scripts/hud.gd" id="6"]
+[ext_resource type="Script" uid="uid://s52jrasqxvm0" path="res://scripts/story.gd" id="7"]
+[ext_resource type="Script" uid="uid://q3174v1l1n5j" path="res://scripts/pause_menu.gd" id="8"]
 
-[ext_resource type="Script" path="res://scripts/wave_manager.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/loot_spawner.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/story.gd" id="7"]
-[ext_resource type="Script" path="res://scripts/pause_menu.gd" id="8"]
-
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=1717499963]
 y_sort_enabled = true
 
-[node name="Ground" type="Sprite2D" parent="."]
+[node name="Ground" type="Sprite2D" parent="." unique_id=1702014439]
 z_index = -10
 texture = ExtResource("1")
 centered = false
 
-[node name="CityMap" type="Node2D" parent="."]
+[node name="CityMap" type="Node2D" parent="." unique_id=1381270874]
 y_sort_enabled = true
 script = ExtResource("2")
 
-[node name="Player" parent="." instance=ExtResource("3")]
+[node name="Player" parent="." unique_id=1886690206 instance=ExtResource("3")]
 position = Vector2(640, 400)
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Enemies" type="Node2D" parent="." unique_id=81713505]
 y_sort_enabled = true
 
-[node name="Loot" type="Node2D" parent="."]
+[node name="Loot" type="Node2D" parent="." unique_id=745097570]
 y_sort_enabled = true
 script = ExtResource("5")
 
-[node name="WaveManager" type="Node" parent="."]
+[node name="WaveManager" type="Node" parent="." unique_id=3801847]
 script = ExtResource("4")
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=138891439]
 script = ExtResource("6")
 
-[node name="Story" type="CanvasLayer" parent="."]
+[node name="Story" type="CanvasLayer" parent="." unique_id=774268322]
 script = ExtResource("7")
 
-[node name="PauseMenu" type="CanvasLayer" parent="."]
+[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=1058435187]
 script = ExtResource("8")
 
-[node name="Darkness" type="CanvasModulate" parent="."]
+[node name="Darkness" type="CanvasModulate" parent="." unique_id=117728782]
 color = Color(0.52, 0.53, 0.68, 1)
