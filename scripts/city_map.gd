@@ -1,13 +1,11 @@
 extends Node2D
-## Builds the street from a list, so you can move things by editing numbers.
-## Every position is the BOTTOM CENTRE of the object (where it touches the ground).
+
 
 const MAP_SIZE := Vector2(1280, 768)
 const ART := "res://art/"
 const LIGHT := preload("res://art/light.png")
 const FOG := preload("res://art/fog.png")
 
-# [image, position, solid footprint (width, height)]
 const PROPS := [
 	["building_hotel", Vector2(150, 262), Vector2(176, 84)],
 	["building_meds", Vector2(400, 262), Vector2(160, 80)],
@@ -34,13 +32,12 @@ const PROPS := [
 	["rubble", Vector2(1230, 430), Vector2(40, 14)],
 ]
 
-# Keep the total number of lights under 15 (web renderer limit per sprite).
 const STREETLIGHTS := [
 	Vector2(250, 298), Vector2(540, 298), Vector2(740, 298), Vector2(1010, 298),
 	Vector2(330, 500), Vector2(740, 500), Vector2(1100, 500),
 ]
 
-# [position, colour, size]
+
 const NEON := [
 	[Vector2(150, 232), Color("e8489a"), 0.55],
 	[Vector2(400, 232), Color("52e0d6"), 0.55],
@@ -143,12 +140,12 @@ func _make_particles(amount: int, lifetime: float) -> CPUParticles2D:
 	var particles := CPUParticles2D.new()
 	particles.amount = amount
 	particles.lifetime = lifetime
-	particles.preprocess = lifetime  # Already drifting when the game starts.
+	particles.preprocess = lifetime 
 	particles.position = MAP_SIZE / 2.0
 	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	particles.emission_rect_extents = MAP_SIZE / 2.0
 	particles.gravity = Vector2.ZERO
-	particles.z_index = 10  # Draw above everything.
+	particles.z_index = 10 
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.2, 0.8, 1.0])
 	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])

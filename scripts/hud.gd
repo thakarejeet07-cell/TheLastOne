@@ -1,6 +1,4 @@
-extends CanvasLayer # a layer that stays on the screen, above the game
-## The on-screen display: health, ammo, wave, messages, game over and victory.
-## Everything is built in code, so you only add one node and attach this script.
+extends CanvasLayer 
 
 const OUTLINE := Color(0.05, 0.04, 0.08)
 
@@ -18,7 +16,7 @@ var _banner: Label
 var _end_panel: ColorRect
 var _end_title: Label
 var _end_text: Label
-var _arrow: Polygon2D # points at the nearest zombie when few are left
+var _arrow: Polygon2D 
 var _danger: ColorRect
 var _low_health := false
 var _remaining := 0
@@ -29,7 +27,7 @@ var _banner_tween: Tween
 func _ready() -> void:
 	layer = 10
 	_build()
-	_connect_everything.call_deferred() # wait until Jeet and the waves exist
+	_connect_everything.call_deferred() 
 
 
 func _process(_delta: float) -> void:
@@ -37,13 +35,12 @@ func _process(_delta: float) -> void:
 	if _danger:
 		var pulse := 0.12 + 0.06 * sin(Time.get_ticks_msec() * 0.008)
 		_danger.color.a = pulse if _low_health else 0.0
-	if _gun and _gun.reloading: # show the reload bar filling up
+	if _gun and _gun.reloading: 
 		_reload_bar.size.x = 70.0 * _gun.reload_progress()
 	elif _reload_bar:
 		_reload_bar.size.x = 0.0
 
 
-# Puts the arrow on the screen edge, pointing at the closest zombie that is off screen.
 func _update_arrow() -> void:
 	_arrow.hide()
 	if _player == null or _player.dead or _remaining == 0 or _remaining > 3:
@@ -60,7 +57,7 @@ func _update_arrow() -> void:
 	var screen_pos: Vector2 = get_viewport().get_canvas_transform() * closest.global_position
 	var screen := Rect2(Vector2.ZERO, Vector2(480, 270))
 	if screen.grow(-10).has_point(screen_pos):
-		return # already visible, no arrow needed
+		return 
 	var middle := screen.size / 2.0
 	var direction := (screen_pos - middle).normalized()
 	var scale_to_edge := minf((middle.x - 14.0) / maxf(absf(direction.x), 0.001), (middle.y - 14.0) / maxf(absf(direction.y), 0.001))
@@ -74,7 +71,7 @@ func _connect_everything() -> void:
 	_waves = get_tree().get_first_node_in_group("waves")
 	_gun = _player.get_node("Gun")
 
-	_player.health.health_changed.connect(_on_health_changed) # listen for health changes
+	_player.health.health_changed.connect(_on_health_changed) 
 	_player.notice.connect(_show_notice)
 	_player.died.connect(_on_player_died)
 	_gun.ammo_changed.connect(_on_ammo_changed)
@@ -83,34 +80,33 @@ func _connect_everything() -> void:
 	_waves.enemies_changed.connect(_on_enemies_changed)
 	_waves.all_waves_cleared.connect(_on_victory)
 
-	_on_health_changed(_player.health.health, _player.health.max_health) # show the starting numbers
+	_on_health_changed(_player.health.health, _player.health.max_health) 
 	_on_ammo_changed(_gun.ammo_in_magazine, _gun.reserve)
 
 
-# ---------- building the screen ----------
 
 func _build() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE # clicks pass through to the game
-	root.theme = UiTheme.get_theme() # pixel font for everything inside
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE 
+	root.theme = UiTheme.get_theme() 
 	add_child(root)
 
-	# red screen edge when health is low (pulses in _process)
+	
 	_danger = ColorRect.new()
 	_danger.color = Color(0.8, 0.0, 0.05, 0.0)
 	_danger.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_danger)
 
-	# arrow at the screen edge pointing to the nearest zombie (only when 3 or fewer are left)
+	
 	_arrow = Polygon2D.new()
 	_arrow.polygon = PackedVector2Array([Vector2(7, 0), Vector2(-5, -6), Vector2(-5, 6)])
 	_arrow.color = Color(0.95, 0.25, 0.3)
 	_arrow.hide()
 	root.add_child(_arrow)
 
-	# health bar (top left)
+	
 	var hp_back := ColorRect.new()
 	hp_back.color = Color(0.05, 0.04, 0.08, 0.85)
 	hp_back.position = Vector2(6, 6)
@@ -123,11 +119,11 @@ func _build() -> void:
 	root.add_child(_hp_fill)
 	_hp_label = _make_label(root, "", 8, Vector2(88, 4), Vector2(80, 12), HORIZONTAL_ALIGNMENT_LEFT)
 
-	# wave info (top centre)
+	
 	_wave_label = _make_label(root, "", 10, Vector2(140, 3), Vector2(200, 14), HORIZONTAL_ALIGNMENT_CENTER)
 	_count_label = _make_label(root, "", 8, Vector2(140, 15), Vector2(200, 12), HORIZONTAL_ALIGNMENT_CENTER)
 
-	# ammo (bottom right)
+	
 	_ammo_label = _make_label(root, "", 14, Vector2(360, 244), Vector2(114, 18), HORIZONTAL_ALIGNMENT_RIGHT)
 	_reload_bar = ColorRect.new()
 	_reload_bar.color = Color("f2b45a")
@@ -135,13 +131,13 @@ func _build() -> void:
 	_reload_bar.size = Vector2(0, 2)
 	root.add_child(_reload_bar)
 
-	# pickup message (bottom centre) and wave banner (centre)
+	
 	_notice = _make_label(root, "", 10, Vector2(90, 210), Vector2(300, 14), HORIZONTAL_ALIGNMENT_CENTER)
 	_notice.modulate.a = 0.0
 	_banner = _make_label(root, "", 22, Vector2(40, 60), Vector2(400, 30), HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.modulate.a = 0.0
 
-	# game over / victory screen
+	
 	_end_panel = ColorRect.new()
 	_end_panel.color = Color(0.03, 0.02, 0.05, 0.8)
 	_end_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -170,7 +166,7 @@ func _make_label(parent: Node, text: String, size: int, pos: Vector2, box: Vecto
 	return label
 
 
-# ---------- reacting to the game ----------
+
 
 func _on_health_changed(current: int, maximum: int) -> void:
 	_hp_fill.size.x = 74.0 * float(current) / float(maximum)
@@ -197,7 +193,7 @@ func _on_enemies_changed(remaining: int) -> void:
 
 
 func _on_player_died() -> void:
-	await get_tree().create_timer(1.2).timeout # let him fall first
+	await get_tree().create_timer(1.2).timeout 
 	_show_end("YOU DIED", "They got you. Try again.", "TRY AGAIN")
 
 

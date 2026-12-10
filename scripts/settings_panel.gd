@@ -1,13 +1,12 @@
 class_name SettingsPanel
 extends PanelContainer
-## A small window with three volume sliders. The main menu and the pause menu both use it.
 
-signal closed # announcement: "the player pressed BACK"
+signal closed
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS # must work while the game is paused
-	visibility_changed.connect(_centre) # centre it every time it is shown
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visibility_changed.connect(_centre)
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
@@ -29,8 +28,8 @@ func _ready() -> void:
 		slider.value_changed.connect(func(value: float):
 			Sfx.set_volume(entry[1], value)
 			if entry[1] == "sfx":
-				Sfx.play("ui_move")) # a little sound so you can hear the new volume
-		slider.drag_ended.connect(func(_changed: bool): Sfx.save_settings()) # remember the choice
+				Sfx.play("ui_move"))
+		slider.drag_ended.connect(func(_changed: bool): Sfx.save_settings())
 		row.add_child(slider)
 
 	var back := UiTheme.button(box, "BACK", Vector2.ZERO, Vector2.ZERO)
@@ -39,9 +38,8 @@ func _ready() -> void:
 	_centre.call_deferred()
 
 
-# Puts the window in the middle of the 480 x 270 screen. Done after the size is known.
 func _centre() -> void:
-	size = Vector2.ZERO # shrink to fit the contents
+	size = Vector2.ZERO
 	position = ((Vector2(480, 270) - get_combined_minimum_size()) / 2.0).round()
 
 
